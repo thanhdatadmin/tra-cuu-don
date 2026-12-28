@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-jCQsCsq2U9bf55IA0wUbfOOpBdpcelQWeeIOtKxbneI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-c16t6vn69U/7Lo6MP7tKokQ6kXyP3EGTatA3w7NH6qk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tra cứu đơn và báo cáo sản xuất</title>
@@ -491,7 +491,7 @@ function renderReport(){
     RD={title:`Báo cáo sản xuất ngày ${date}`,sub:out?`Xuất hàng ${fmt(out.tot[0]?.[1]||0)} cái`:'',groups,file:`bao-cao-ngay-${date.replace(/\//g,'-')}`};
     h=head(`Ngày ${esc(date)}`,sub)+pick+groups.map(g=>`<div class="h3s">${g.name}</div><div class="flow">${g.tiles.map(([l,v])=>`<div class="st ${v?'':'zero'}"><div class="v">${fmt(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>`).join('')+
     `<div class="h3s">Chi tiết từng khâu</div>`;
-    const qRe=/^(SL|Số lượng|Đã cắt|Thêu trả|SL giao|SL phát|SL xuất|SL đóng)/i;
+    const qRe=/^(SL(?! kế hoạch)|Số lượng|Cắt trong ngày|Đã cắt|Thêu trả)/i;
     h+=all.filter(s=>s.data.length).map(s=>{const q=ci(s,qRe),tot=q>=0?s.data.reduce((a,r)=>a+num(r[q]),0):0,cd=cdCount(s,q);
       const k=secShot(`${name(s)} ngày ${date}`,`${s.data.length} dòng${q>=0?`, tổng ${fmt(tot)} cái`:''}${cdText(cd)}`,s,qRe,`chi-tiet-${name(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-')}-${date.replace(/\//g,'-')}`);
       return detailsBlock(esc(name(s)),cd?`${fmt(tot)} cái · ${fmt(cd.cd)} cđ`:`${s.data.length} dòng`,(cd?`<p class="ps">Tổng ${fmt(tot)} cái, ${fmt(cd.cd)} công đoạn (số lượng × số cđ ghi ở từng dòng, dòng không ghi tính 1 công đoạn).</p>`:'')+secList(s,qRe),false,k)}).join('');
