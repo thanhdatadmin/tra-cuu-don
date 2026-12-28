@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-89XGy3MexOMTKXZZ7nAPDGKA7mfxfu6vchN2xGLq7Cw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AwiNdQL3LXJ7xusdkDD4JoQFiJE41tqTgN9ymIJwLZs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tra cứu đơn và báo cáo sản xuất</title>
@@ -444,7 +444,9 @@ const ci=(sec,re)=>sec.cols.findIndex(c=>re.test(c));
 /* một khối = danh sách gọn: dòng chính là tên SP, dòng phụ là các cột chữ khác, bên phải là số lượng */
 function secList(sec,qRe){
   const n=ci(sec,/tên/i),q=ci(sec,qRe),po=ci(sec,/^PO$/i);
-  return `<div class="rows">${sec.data.map(r=>{const extra=r.map((v,i)=>i!==n&&i!==q&&v&&!/^-?[\d.,]+$/.test(v)?v:'').filter(Boolean).join(' · ');const p=po>=0?r[po]:'';const open=p&&M.byPo.has(p);
+  /* khối có hai cột tổng (thêu: gửi và trả) thì ghi cột còn lại ở dòng phụ */
+  const more=sec.tot.map(t=>sec.cols.indexOf(t[0])).filter(i=>i>=0&&i!==q);
+  return `<div class="rows">${sec.data.map(r=>{const extra=[...more.map(i=>`${sec.cols[i].toLowerCase()} ${fmt(num(r[i]))}`),...r.map((v,i)=>i!==n&&i!==q&&!more.includes(i)&&v&&!/^-?[\d.,]+$/.test(v)?v:'')].filter(Boolean).join(' · ');const p=po>=0?r[po]:'';const open=p&&M.byPo.has(p);
     return `<${open?'button':'div'} class="row" ${open?`type="button" data-po="${esc(p)}"`:''}><span class="t">${esc(r[n>=0?n:0])}<small>${esc(extra)}${p&&!extra.includes(p)?(extra?' · ':'')+'PO '+esc(p):''}</small></span><span class="q">${q>=0?fmt(num(r[q])):''}</span></${open?'button':'div'}>`}).join('')}</div>`;
 }
 const SHOT_BTN=`<button type="button" class="shot" id="shot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Chụp gửi Zalo</button>`;
@@ -453,8 +455,8 @@ let RD=null,CUR=null,SECS=[];
 function detailsBlock(title,total,body,open,k){return `<details class="sec" ${open?'open':''}><summary><span>${title}</span><b>${total}</b></summary><div class="in">${k!=null?`<button type="button" class="shot2" data-sec="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Chụp khâu này</button>`:''}${body}</div></details>`}
 /* gom dữ liệu một khâu để vẽ thành hình riêng khi sếp cần xem chi tiết */
 function secShot(title,sub,sec,qRe,file){
-  const n=ci(sec,/tên/i),q=ci(sec,qRe),po=ci(sec,/^PO$/i);
-  const list=sec.data.map(r=>{const extra=r.map((v,i)=>i!==n&&i!==q&&v&&!/^-?[\d.,]+$/.test(v)?v:'').filter(Boolean).join(' · ');const p=po>=0?r[po]:'';
+  const n=ci(sec,/tên/i),q=ci(sec,qRe),po=ci(sec,/^PO$/i),more=sec.tot.map(t=>sec.cols.indexOf(t[0])).filter(i=>i>=0&&i!==q);
+  const list=sec.data.map(r=>{const extra=[...more.map(i=>`${sec.cols[i].toLowerCase()} ${fmt(num(r[i]))}`),...r.map((v,i)=>i!==n&&i!==q&&!more.includes(i)&&v&&!/^-?[\d.,]+$/.test(v)?v:'')].filter(Boolean).join(' · ');const p=po>=0?r[po]:'';
     return{t:r[n>=0?n:0],s:extra+(p&&!extra.includes(p)?(extra?' · ':'')+'PO '+p:''),q:q>=0?num(r[q]):null}});
   SECS.push({title,sub,list,file});return SECS.length-1;
 }
@@ -466,6 +468,11 @@ function rebuild(tpl,blocks,d){
   const rows=tpl.slice(0,4).map(r=>[...(r||[])]);while(rows.length<4)rows.push([]);rows[1][1]=d;
   const n=Math.max(0,...blocks.map(b=>b[1].length));
   for(let i=0;i<n;i++){const r=[];blocks.forEach(([c,rs])=>(rs[i]||[]).forEach((v,k)=>r[c+k]=v));rows.push(Array.from(r,v=>v??''))}
+  return retotal(rows);
+}
+/* số tổng của mỗi khối luôn là cộng các dòng đang hiện, không lấy dòng tổng có sẵn */
+function retotal(src){
+  const rows=src.map(r=>[...(r||[])]);if(rows.length<3)return rows;
   const T=rows[2];T.forEach((v,i)=>{if(/^-?[\d.,]+$/.test(String(v).trim()))T[i]=String(rows.slice(4).reduce((a,r)=>a+num(r[i]),0))});
   return rows;
 }
@@ -480,7 +487,7 @@ function renderReport(){
     let A=R.ngayCTM||[],B=R.ngayHT||[];
     const base=cell(A[1],1)||cell(B[1],1),L=R.ngayLog,days=L&&Array.isArray(L.ngay)?L.ngay:[];
     if(!days.includes(S.d))S.d='';
-    if(S.d&&S.d!==base){A=rebuild(A,(L.ctm||{})[S.d]||[],S.d);B=rebuild(B,(L.ht||{})[S.d]||[],S.d)}
+    if(S.d&&S.d!==base){A=rebuild(A,(L.ctm||{})[S.d]||[],S.d);B=rebuild(B,(L.ht||{})[S.d]||[],S.d)}else{A=retotal(A);B=retotal(B)}
     const sa=sections(A,2,3,4),sb=sections(B,2,3,4),all=[...sa,...sb];
     const date=S.d||base,di=days.indexOf(date);
     const name=s=>cap(s.title.replace(/\s*\(.*\)/,''));
@@ -708,7 +715,8 @@ async function loadSb(){
   }catch(e){$('srcText').textContent='Không tải được dữ liệu. Bấm Tải lại để thử lại.'}
   finally{loading=false}
 }
-$('reload').addEventListener('click',()=>loadSb());
+/* Tải lại: tải lại cả trang (lấy bản app mới nhất) rồi tải số liệu */
+$('reload').addEventListener('click',()=>location.replace(location.pathname+'?v='+Date.now()+location.hash));
 $('logout').addEventListener('click',async()=>{if(sb)await sb.auth.signOut({scope:'local'});location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loadedAt&&Date.now()-loadedAt>5*60e3)loadSb()});
 /* ---- đăng nhập bằng mã gửi qua email ---- */
