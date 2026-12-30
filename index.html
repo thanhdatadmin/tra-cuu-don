@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AwiNdQL3LXJ7xusdkDD4JoQFiJE41tqTgN9ymIJwLZs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nXA4RUvR2hy6wohobhXZf4maKXfM9iPsXqXFkjuZx8A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://mfxmbzayvznpauhwhxbe.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tra cứu đơn và báo cáo sản xuất</title>
@@ -488,7 +488,12 @@ function renderReport(){
     const base=cell(A[1],1)||cell(B[1],1),L=R.ngayLog,days=L&&Array.isArray(L.ngay)?L.ngay:[];
     if(!days.includes(S.d))S.d='';
     if(S.d&&S.d!==base){A=rebuild(A,(L.ctm||{})[S.d]||[],S.d);B=rebuild(B,(L.ht||{})[S.d]||[],S.d)}else{A=retotal(A);B=retotal(B)}
-    const sa=sections(A,2,3,4),sb=sections(B,2,3,4),all=[...sa,...sb];
+    const sa=sections(A,2,3,4),sb=sections(B,2,3,4);
+    /* tổ may là một trong các thợ may gia công: tách riêng số giao và danh sách giao của tổ may */
+    const gi=sa.findIndex(s=>/giao hàng/i.test(s.title)&&/thợ may/i.test(s.title));
+    if(gi>=0){const g=sa[gi],m=ci(g,/^thợ may$/i),q=ci(g,/^SL/i),data=m>=0?g.data.filter(r=>/^tổ\s*may$/i.test(String(r[m]||'').trim())):[];
+      sa.splice(gi+1,0,{title:'Tổ may giao hàng',cols:g.cols,tot:[[q>=0?g.cols[q]:'SL giao',q>=0?data.reduce((a,r)=>a+num(r[q]),0):0]],data});}
+    const all=[...sa,...sb];
     const date=S.d||base,di=days.indexOf(date);
     const name=s=>cap(s.title.replace(/\s*\(.*\)/,''));
     const tiles=[];all.forEach(s=>{if(s.tot.length>1)s.tot.forEach(([l,v])=>tiles.push([cap(l),v,'']));else tiles.push([name(s),s.tot[0]?.[1]??0,''])});
